@@ -937,7 +937,8 @@ def main() -> None:
             "CaCO₃ ceiling (kg/h):Q",
             format=".1f"
         )
-    )st.altair_chart(
+    )
+    st.altair_chart(
         (site_bars + site_labels)
         .properties(height=alt.Step(48))
         .configure(background="#f3f8f7")
