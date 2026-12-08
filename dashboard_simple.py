@@ -515,7 +515,7 @@ def render_technical_expander() -> None:
 
         st.caption(
             "Illustrative seawater equilibrium at approximately "
-            "25 degrees C and salinity 35, using apparent "
+            "15 degrees C and salinity 35, using apparent "
             "pKa values of 5.94 and 9.13. Fractions assume "
             "fixed dissolved inorganic carbon and exclude "
             "precipitation and gas exchange. This is not "
