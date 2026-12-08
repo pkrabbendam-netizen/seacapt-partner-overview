@@ -337,21 +337,23 @@ def render_status_and_support() -> None:
 
 
 def render_technical_expander() -> None:
-    """Explain the SEACAPT chemical principle and validation programme."""
+    """Explain SEACAPT process chemistry and R&D."""
     import pandas as pd
+    import altair as alt
 
     with st.expander("For technical readers - Process chemistry and R&D"):
 
         st.markdown("### 1. The underlying chemical principle")
 
         st.markdown("""
-        SEACAPT explores the controlled use of the pH-dependent
-        carbonate equilibrium in seawater.
+        SEACAPT explores the controlled use of the
+        pH-dependent carbonate equilibrium in seawater.
 
-        By adding alkalinity and adjusting pH in stages, we aim
-        to shift dissolved inorganic carbon from bicarbonate
-        towards carbonate, creating favourable conditions for
-        controlled calcium carbonate crystallisation.
+        By adding alkalinity and adjusting pH in stages,
+        we aim to shift dissolved inorganic carbon from
+        bicarbonate towards carbonate, creating favourable
+        conditions for controlled calcium carbonate
+        crystallisation.
         """)
 
         st.markdown("#### Interactive carbonate equilibrium")
@@ -369,24 +371,6 @@ def render_technical_expander() -> None:
                 100 * a * b / total
             )
 
-        ph_values = [i / 20 for i in range(281)]
-        fractions = [
-            carbonate_fractions(p) for p in ph_values
-        ]
-
-        chart_data = pd.DataFrame(
-            fractions,
-            columns=[
-                "CO2 + H2CO3",
-                "HCO3-",
-                "CO3 2-"
-            ],
-            index=ph_values
-        )
-        chart_data.index.name = "pH"
-
-        st.line_chart(chart_data)
-
         ph = st.slider(
             "Explore the effect of pH",
             min_value=6.0,
@@ -396,12 +380,138 @@ def render_technical_expander() -> None:
             key="carbonate_equilibrium_ph"
         )
 
+        ph_values = [i / 20 for i in range(281)]
+
+        species = [
+            "CO2 + H2CO3",
+            "HCO3-",
+            "CO3 2-"
+        ]
+
+        records = []
+
+        for p in ph_values:
+            for name, value in zip(
+                species, carbonate_fractions(p)
+            ):
+                records.append({
+                    "pH": p,
+                    "Species": name,
+                    "Fraction": value
+                })
+
+        data = pd.DataFrame(records)
+
+        colours = alt.Scale(
+            domain=species,
+            range=["#3978c5", "#e49a32", "#bc459e"]
+        )
+
+        normal_zone = alt.Chart(
+            pd.DataFrame({
+                "start": [7.8],
+                "end": [8.3]
+            })
+        ).mark_rect(
+            color="#0d6657",
+            opacity=0.12
+        ).encode(
+            x=alt.X(
+                "start:Q",
+                scale=alt.Scale(domain=[0, 14])
+            ),
+            x2="end:Q"
+        )
+
+        curves = alt.Chart(data).mark_line(
+            strokeWidth=3
+        ).encode(
+            x=alt.X(
+                "pH:Q",
+                title="pH",
+                scale=alt.Scale(domain=[0, 14])
+            ),
+            y=alt.Y(
+                "Fraction:Q",
+                title="Fraction of dissolved inorganic carbon (%)",
+                scale=alt.Scale(domain=[0, 100])
+            ),
+            color=alt.Color(
+                "Species:N",
+                scale=colours,
+                legend=alt.Legend(
+                    orient="bottom",
+                    title=None
+                )
+            ),
+            tooltip=[
+                alt.Tooltip("pH:Q", format=".2f"),
+                "Species:N",
+                alt.Tooltip("Fraction:Q", format=".2f")
+            ]
+        )
+
+        selected = alt.Chart(
+            pd.DataFrame({"pH": [ph]})
+        ).mark_rule(
+            color="#203036",
+            strokeDash=[5, 4],
+            strokeWidth=2
+        ).encode(x="pH:Q")
+
+        points = alt.Chart(
+            pd.DataFrame({
+                "pH": [ph] * 3,
+                "Species": species,
+                "Fraction": carbonate_fractions(ph)
+            })
+        ).mark_circle(
+            size=90,
+            filled=True
+        ).encode(
+            x="pH:Q",
+            y="Fraction:Q",
+            color=alt.Color(
+                "Species:N",
+                scale=colours,
+                legend=None
+            )
+        )
+
+        chart = (
+            normal_zone + curves + selected + points
+        ).properties(
+            height=360
+        ).configure(
+            background="#f7fbfa"
+        ).configure_view(
+            stroke=None
+        ).configure_axis(
+            labelColor="#203036",
+            titleColor="#203036",
+            gridColor="#d9e5e2"
+        ).configure_legend(
+            labelColor="#203036"
+        )
+
+        st.altair_chart(
+            chart,
+            use_container_width=True,
+            theme=None
+        )
+
         co2, bicarbonate, carbonate = carbonate_fractions(ph)
 
         c1, c2, c3 = st.columns(3)
         c1.metric("CO2 + H2CO3", f"{co2:.2f}%")
         c2.metric("HCO3-", f"{bicarbonate:.2f}%")
         c3.metric("CO3 2-", f"{carbonate:.2f}%")
+
+        st.caption(
+            "Green shading indicates an illustrative "
+            "seawater pH range of 7.8-8.3. "
+            "The dashed line indicates the selected pH."
+        )
 
         st.caption(
             "Illustrative seawater equilibrium at approximately "
@@ -415,13 +525,13 @@ def render_technical_expander() -> None:
         st.markdown("### 2. Controlled alkalinity addition")
 
         st.markdown("""
-        In the proposed laboratory configuration, NaOH is
-        metered into the seawater feed upstream of the
-        crystallisation reactor.
+        In the proposed laboratory configuration, NaOH
+        is metered into the seawater feed upstream of
+        the crystallisation reactor.
 
-        Staged pH adjustment allows us to investigate the
-        transition from bicarbonate towards carbonate and
-        the conditions required for mineral formation.
+        Staged pH adjustment allows us to investigate
+        the transition from bicarbonate towards carbonate
+        and the conditions required for mineral formation.
         """)
 
         st.latex(
@@ -443,16 +553,147 @@ def render_technical_expander() -> None:
 
         st.markdown("### 3. Proposed process configuration")
 
-        st.info(
-            "Seawater intake -> Controlled NaOH addition "
-            "-> Staged pH adjustment -> Seeded crystallisation "
-            "-> Solids separation -> Treated-water conditioning "
-            "-> Air-water equilibration tests"
+        st.graphviz_chart("""
+        digraph SEACAPT {
+
+            graph [
+                rankdir=TB,
+                bgcolor="#f7fbfa",
+                pad=0.25,
+                nodesep=0.35,
+                ranksep=0.45
+            ];
+
+            node [
+                shape=box,
+                style="rounded,filled",
+                fillcolor="#eef7f4",
+                color="#0d6657",
+                fontcolor="#203036",
+                fontname="Arial",
+                fontsize=13,
+                margin="0.22,0.15"
+            ];
+
+            edge [
+                color="#4f6670",
+                fontcolor="#203036",
+                fontname="Arial",
+                fontsize=11,
+                arrowsize=0.8
+            ];
+
+            intake [
+                label="SEAWATER INTAKE\\nDIC | Calcium | Natural alkalinity"
+            ];
+
+            ph [
+                label="CONTROLLED pH ADJUSTMENT\\nBicarbonate to carbonate",
+                fillcolor="#d5eee5"
+            ];
+
+            reactor [
+                label="SEEDED CRYSTALLISATION\\nControlled mineral formation"
+            ];
+
+            separator [
+                label="SOLIDS SEPARATION"
+            ];
+
+            condition [
+                label="TREATED-WATER CONDITIONING\\npH | TA | DIC | pCO2"
+            ];
+
+            equilibration [
+                label="AIR-WATER EQUILIBRATION TEST\\nPotential atmospheric CO2 uptake",
+                fillcolor="#d5eee5"
+            ];
+
+            assessment [
+                label="RETURN-WATER ASSESSMENT\\nEnvironmental compatibility"
+            ];
+
+            naoh [
+                label="NaOH",
+                fillcolor="#fff1d6",
+                color="#c38a32"
+            ];
+
+            external [
+                label="External CO2\\nOptional test variant",
+                fillcolor="#fff1d6",
+                color="#c38a32"
+            ];
+
+            seeds [
+                label="Seed material",
+                fillcolor="#fff1d6",
+                color="#c38a32"
+            ];
+
+            minerals [
+                label="Recovered\\ncarbonate solids",
+                fillcolor="#dce8f4",
+                color="#3978c5"
+            ];
+
+            gas [
+                label="Process gas exchange\\nMeasure uptake or release",
+                fillcolor="#f0f0f0",
+                color="#89969c"
+            ];
+
+            air [
+                label="Atmospheric CO2",
+                fillcolor="#dce8f4",
+                color="#3978c5"
+            ];
+
+            intake -> ph;
+            ph -> reactor;
+            reactor -> separator;
+            separator -> condition;
+            condition -> equilibration;
+            equilibration -> assessment;
+
+            naoh -> ph;
+            seeds -> reactor;
+
+            external -> reactor [
+                style=dashed,
+                label="Test"
+            ];
+
+            reactor -> gas [
+                dir=both,
+                style=dashed
+            ];
+
+            separator -> minerals;
+
+            air -> equilibration [
+                dir=both,
+                style=dashed
+            ];
+
+            {rank=same; naoh; ph;}
+            {rank=same; external; reactor; gas;}
+            {rank=same; separator; minerals;}
+            {rank=same; air; equilibration;}
+        }
+        """, use_container_width=True)
+
+        st.caption(
+            "Conceptual laboratory configuration, not a "
+            "final engineering design. Dashed connections "
+            "indicate optional dosing or gas exchange. "
+            "Exact CO2 dosing location and water-conditioning "
+            "requirements remain research variables."
         )
 
         st.markdown("""
-        The proposed land-based configuration allows the
-        critical chemical reactions to be investigated
+        The proposed land-based configuration allows
+        the critical chemical reactions to be investigated
         under controlled conditions.
 
         Optional external CO2 dosing is investigated
@@ -468,8 +709,8 @@ def render_technical_expander() -> None:
         | Inputs | Seawater, NaOH, seed material, electricity and consumables | Same, plus metered external CO2 |
         | Outputs | Carbonate solids, treated seawater, off-gas and residual waste | Same, with external carbon tracked separately |
 
-        The source and fate of all carbon inputs must be
-        accounted for independently.
+        The source and fate of all carbon inputs must
+        be accounted for independently.
         """)
 
         st.markdown("### 5. Carbon and alkalinity balance")
@@ -517,11 +758,11 @@ def render_technical_expander() -> None:
         st.markdown("### 6. Proposed experimental validation")
 
         st.markdown("""
-        The June 2026 R&D proposal envisages an initial
-        laboratory installation with a seawater throughput
-        of approximately 100 litres per hour.
+        The proposed initial laboratory installation
+        has a seawater throughput of approximately
+        100 litres per hour.
 
-        The proposed comparative programme includes:
+        The comparative programme includes:
         """)
 
         st.markdown("""
@@ -572,13 +813,14 @@ def render_technical_expander() -> None:
         acceptable water chemistry and process feasibility.
         """)
 
-        st.success(
-            "The central research question is whether "
-            "controlled use of the carbonate equilibrium "
-            "can establish a scientifically credible, "
-            "environmentally responsible and economically "
-            "viable carbon removal pathway."
-        )
+        st.markdown("""
+        **The central research question**
+
+        Can controlled use of the carbonate equilibrium
+        establish a scientifically credible, environmentally
+        responsible and economically viable carbon
+        removal pathway?
+        """)
 
         st.caption(
             "SEACAPT is an early-stage R&D project. "
