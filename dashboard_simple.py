@@ -939,11 +939,19 @@ def main() -> None:
         )
     )
 
-    st.altair_chart(
-        (site_bars + site_labels).properties(
-            height=alt.Step(48)
-        ),
-        use_container_width=True
+        st.altair_chart(
+        (site_bars + site_labels)
+        .properties(height=alt.Step(48))
+        .configure(background="#f3f8f7")
+        .configure_view(stroke=None)
+        .configure_axis(
+            labelColor="#183548",
+            titleColor="#183548",
+            gridColor="#dce6e8"
+        )
+        .configure_text(color="#183548"),
+        use_container_width=True,
+        theme=None
     )
 
     st.caption(
