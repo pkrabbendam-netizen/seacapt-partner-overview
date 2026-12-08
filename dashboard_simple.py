@@ -337,17 +337,253 @@ def render_status_and_support() -> None:
 
 
 def render_technical_expander() -> None:
-    """Add a short translation layer for technical readers."""
-    with st.expander("For technical readers"):
-        st.markdown(
-            """
-            - **Direct ocean removal:** an approach that explores CO₂ removal linked to the ocean-atmosphere system, rather than capturing CO₂ directly from a smokestack.
-            - **Ocean alkalinity enhancement:** a broad field that studies how seawater chemistry could be adjusted to help manage dissolved carbon. SEACAPT still needs lab validation before making performance claims.
-            - **Controlled mineralization:** testing whether solid carbonate minerals can form inside a managed land-based setup.
-            - **MRV / measurement and verification:** the evidence system needed to check whether the process really works. This dashboard does not define a final MRV method.
-            - **Lab validation:** the next step is a small test setup that can generate real data before larger claims are made.
-            - **Pilot stage:** a possible later step after lab validation, still focused on learning and measurement rather than commercial deployment.
-            """
+    """Explain the SEACAPT chemical principle and validation programme."""
+    import pandas as pd
+
+    with st.expander("For technical readers - Process chemistry and R&D"):
+
+        st.markdown("### 1. The underlying chemical principle")
+
+        st.markdown("""
+        SEACAPT explores the controlled use of the pH-dependent
+        carbonate equilibrium in seawater.
+
+        By adding alkalinity and adjusting pH in stages, we aim
+        to shift dissolved inorganic carbon from bicarbonate
+        towards carbonate, creating favourable conditions for
+        controlled calcium carbonate crystallisation.
+        """)
+
+        st.markdown("#### Interactive carbonate equilibrium")
+
+        pka1 = 5.94
+        pka2 = 9.13
+
+        def carbonate_fractions(ph):
+            a = 10 ** (ph - pka1)
+            b = 10 ** (ph - pka2)
+            total = 1 + a + a * b
+            return (
+                100 / total,
+                100 * a / total,
+                100 * a * b / total
+            )
+
+        ph_values = [i / 20 for i in range(281)]
+        fractions = [
+            carbonate_fractions(p) for p in ph_values
+        ]
+
+        chart_data = pd.DataFrame(
+            fractions,
+            columns=[
+                "CO2 + H2CO3",
+                "HCO3-",
+                "CO3 2-"
+            ],
+            index=ph_values
+        )
+        chart_data.index.name = "pH"
+
+        st.line_chart(chart_data)
+
+        ph = st.slider(
+            "Explore the effect of pH",
+            min_value=6.0,
+            max_value=12.0,
+            value=8.1,
+            step=0.1,
+            key="carbonate_equilibrium_ph"
+        )
+
+        co2, bicarbonate, carbonate = carbonate_fractions(ph)
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("CO2 + H2CO3", f"{co2:.2f}%")
+        c2.metric("HCO3-", f"{bicarbonate:.2f}%")
+        c3.metric("CO3 2-", f"{carbonate:.2f}%")
+
+        st.caption(
+            "Illustrative seawater equilibrium at approximately "
+            "25 degrees C and salinity 35, using apparent "
+            "pKa values of 5.94 and 9.13. Fractions assume "
+            "fixed dissolved inorganic carbon and exclude "
+            "precipitation and gas exchange. This is not "
+            "a validated reactor simulation."
+        )
+
+        st.markdown("### 2. Controlled alkalinity addition")
+
+        st.markdown("""
+        In the proposed laboratory configuration, NaOH is
+        metered into the seawater feed upstream of the
+        crystallisation reactor.
+
+        Staged pH adjustment allows us to investigate the
+        transition from bicarbonate towards carbonate and
+        the conditions required for mineral formation.
+        """)
+
+        st.latex(
+            r"HCO_3^- + OH^- \rightarrow CO_3^{2-} + H_2O"
+        )
+
+        st.latex(
+            r"Ca^{2+} + CO_3^{2-} \rightarrow CaCO_3(s)"
+        )
+
+        st.markdown("""
+        Seeded crystallisation is intended to improve
+        control of crystal growth, residence time and
+        particle size.
+
+        Exact dosing points, pH setpoints and operating
+        conditions remain subject to experimental validation.
+        """)
+
+        st.markdown("### 3. Proposed process configuration")
+
+        st.info(
+            "Seawater intake -> Controlled NaOH addition "
+            "-> Staged pH adjustment -> Seeded crystallisation "
+            "-> Solids separation -> Treated-water conditioning "
+            "-> Air-water equilibration tests"
+        )
+
+        st.markdown("""
+        The proposed land-based configuration allows the
+        critical chemical reactions to be investigated
+        under controlled conditions.
+
+        Optional external CO2 dosing is investigated
+        separately. External CO2 supplies carbon,
+        not alkalinity.
+        """)
+
+        st.markdown("### 4. Process inputs and outputs")
+
+        st.markdown("""
+        | Stream | Seawater-only configuration | External CO2 configuration |
+        |---|---|---|
+        | Inputs | Seawater, NaOH, seed material, electricity and consumables | Same, plus metered external CO2 |
+        | Outputs | Carbonate solids, treated seawater, off-gas and residual waste | Same, with external carbon tracked separately |
+
+        The source and fate of all carbon inputs must be
+        accounted for independently.
+        """)
+
+        st.markdown("### 5. Carbon and alkalinity balance")
+
+        st.markdown("""
+        Calcium carbonate precipitation consumes two
+        equivalents of total alkalinity per mole of
+        CaCO3 formed.
+
+        For a simplified steady-state control volume:
+        """)
+
+        st.latex(
+            r"\dot{TA}_{out} = \dot{TA}_{in}"
+            r" + \dot{TA}_{added}"
+            r" - 2\dot{n}_{CaCO_3}"
+        )
+
+        st.caption(
+            "Alkalinity flows are expressed in equivalents "
+            "per unit time. Other alkalinity-changing "
+            "reactions and additional streams must be "
+            "included in the complete balance."
+        )
+
+        st.markdown("""
+        Seeded crystallisation and internal recycling do
+        not change this fundamental stoichiometry.
+
+        The objective is not simply to maximise carbonate
+        production, but to identify an operating window
+        that balances:
+
+        - Controlled mineral formation.
+        - Alkalinity consumption.
+        - Residual alkalinity and dissolved carbon.
+        - Treated-water chemistry.
+        - Subsequent atmospheric CO2 uptake.
+        - Energy and lifecycle emissions.
+
+        Mineral production alone does not demonstrate
+        net atmospheric carbon removal.
+        """)
+
+        st.markdown("### 6. Proposed experimental validation")
+
+        st.markdown("""
+        The June 2026 R&D proposal envisages an initial
+        laboratory installation with a seawater throughput
+        of approximately 100 litres per hour.
+
+        The proposed comparative programme includes:
+        """)
+
+        st.markdown("""
+        | Experiment | Research objective |
+        |---|---|
+        | A - Untreated seawater | Establish reference conditions |
+        | B - Alkalinity addition | Determine the effect of NaOH without deliberate seeded crystallisation |
+        | C - Seeded crystallisation | Investigate controlled mineral formation and residual alkalinity |
+        | D - External CO2 addition | Investigate the effect of additional carbon input |
+        """)
+
+        st.markdown("""
+        Measurements would include:
+
+        - Seawater flow, temperature and salinity.
+        - pH, total alkalinity and dissolved inorganic carbon.
+        - Calcium and magnesium concentrations.
+        - CO2 partial pressure and gas exchange.
+        - Mineral composition and recovered dry solids.
+        - NaOH consumption and electricity demand.
+        - Unintended precipitation and residual waste.
+        - Treated-water quality and environmental compatibility.
+
+        Treated and untreated seawater would be compared
+        under controlled air-water equilibration conditions.
+
+        Net removal accounting must include process gas
+        exchange, external carbon origin, seed carbon,
+        mineral durability and lifecycle emissions,
+        without double counting.
+        """)
+
+        st.markdown("### 7. Development roadmap")
+
+        st.markdown("""
+        | Stage | Proposed scale | Objective |
+        |---|---|---|
+        | Laboratory validation | 100 L/h | Establish chemical and experimental evidence |
+        | Integrated pilot | 1 m3/h | Validate process integration and operating conditions |
+        | Modular scale-up | 1,000+ m3/h | Longer-term industrial development concept |
+
+        The proposed initial R&D programme covers
+        approximately 12-18 months.
+
+        Progression to the next stage would depend on
+        experimentally demonstrated carbon and alkalinity
+        balance closure, credible net atmospheric removal,
+        acceptable water chemistry and process feasibility.
+        """)
+
+        st.success(
+            "The central research question is whether "
+            "controlled use of the carbonate equilibrium "
+            "can establish a scientifically credible, "
+            "environmentally responsible and economically "
+            "viable carbon removal pathway."
+        )
+
+        st.caption(
+            "SEACAPT is an early-stage R&D project. "
+            "The configurations and experiments described "
+            "here are proposals, not validated results."
         )
 
 
