@@ -882,6 +882,83 @@ def main() -> None:
     render_process_illustration()
     render_simple_flow()
 
+    import pandas as pd
+    import altair as alt
+
+    st.markdown("### Why site selection matters")
+
+    st.write(
+        "SEACAPT optimises both the process and the location. "
+        "We prioritise host sites with favourable water chemistry, "
+        "natural alkalinity, dissolved carbon, temperature "
+        "and existing industrial infrastructure."
+    )
+
+    site_data = pd.DataFrame({
+        "Scenario": [
+            "Standard seawater",
+            "Optimised host"
+        ],
+        "CaCO₃ ceiling (kg/h)": [33.8, 428.7]
+    })
+
+    site_order = [
+        "Standard seawater",
+        "Optimised host"
+    ]
+
+    site_chart = alt.Chart(site_data).encode(
+        x=alt.X(
+            "CaCO₃ ceiling (kg/h):Q",
+            scale=alt.Scale(domain=[0, 540])
+        ),
+        y=alt.Y(
+            "Scenario:N",
+            sort=site_order,
+            axis=alt.Axis(title=None, labelLimit=250)
+        )
+    )
+
+    site_bars = site_chart.mark_bar(size=24).encode(
+        color=alt.Color(
+            "Scenario:N",
+            scale=alt.Scale(
+                domain=site_order,
+                range=["#94a3b8", "#26978b"]
+            ),
+            legend=None
+        )
+    )
+
+    site_labels = site_chart.mark_text(
+        align="left", dx=6
+    ).encode(
+        text=alt.Text(
+            "CaCO₃ ceiling (kg/h):Q",
+            format=".1f"
+        )
+    )
+
+    st.altair_chart(
+        (site_bars + site_labels).properties(
+            height=alt.Step(48)
+        ),
+        use_container_width=True
+    )
+
+    st.caption(
+        "Illustrative mass-balance ceilings, not measured "
+        "production. Both scenarios assume 1,000 m³/h, "
+        "27 kg/h NaOH and the same outlet constraints. "
+        "The optimised host chemistry is hypothetical."
+    )
+
+    st.write(
+        "Identifying and experimentally validating favourable "
+        "host conditions is an integral part of our "
+        "proposed R&D programme."
+    )
+
     render_five_steps()
     render_proof_points()
     render_status_and_support()
