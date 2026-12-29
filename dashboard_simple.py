@@ -65,7 +65,8 @@ def apply_styles() -> None:
             color: var(--seacapt-muted);
             opacity: 1;
         }
-        [data-testid="stAlert"] {
+        [data-testid="stAlert"],
+        [data-testid="stAlert"] [data-testid="stAlertContainer"] {
             background: #edf7f4;
             color: var(--seacapt-text);
             border-color: var(--seacapt-line);
