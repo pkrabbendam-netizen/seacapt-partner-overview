@@ -75,6 +75,23 @@ def apply_styles() -> None:
         [data-testid="stAlert"] div {
             color: var(--seacapt-text);
         }
+        [data-testid="stExpander"] details {
+            border-color: #9abbb3;
+        }
+        [data-testid="stExpander"] summary {
+            background: #e0f0eb;
+            color: #14324a;
+            border-radius: 8px;
+        }
+        [data-testid="stExpander"] summary p,
+        [data-testid="stExpander"] summary span {
+            color: #14324a;
+            font-weight: 650;
+        }
+        [data-testid="stExpander"] summary:focus-visible {
+            outline: 2px solid #0d6657;
+            outline-offset: -2px;
+        }
         .simple-hero {
             padding: 1.3rem 1.5rem;
             border: 1px solid var(--seacapt-line);
@@ -341,10 +358,190 @@ def render_status_and_support() -> None:
         )
 
 
-def render_technical_expander() -> None:
-    """Explain SEACAPT process chemistry and R&D."""
+def render_carbonate_equilibrium() -> None:
+    """Make the existing interactive carbonate equilibrium visible to all readers."""
     import pandas as pd
     import altair as alt
+
+    st.markdown("### The chemical principle: carbonate equilibrium (Bjerrum diagram)")
+    st.write(
+        "Increasing pH shifts dissolved inorganic carbon from dissolved CO₂ and bicarbonate "
+        "towards carbonate ions, which can react with calcium to form solid CaCO₃."
+    )
+
+    pka1 = 5.94
+    pka2 = 9.13
+
+    def carbonate_fractions(ph):
+        a = 10 ** (ph - pka1)
+        b = 10 ** (ph - pka2)
+        total = 1 + a + a * b
+        return (
+            100 / total,
+            100 * a / total,
+            100 * a * b / total
+        )
+
+    ph = st.slider(
+        "Explore the effect of pH",
+        min_value=6.0,
+        max_value=12.0,
+        value=8.1,
+        step=0.1,
+        key="carbonate_equilibrium_ph"
+    )
+
+    ph_values = [i / 20 for i in range(281)]
+
+    species = [
+        "CO2 + H2CO3",
+        "HCO3-",
+        "CO3 2-"
+    ]
+
+    records = []
+
+    for p in ph_values:
+        for name, value in zip(
+            species, carbonate_fractions(p)
+        ):
+            records.append({
+                "pH": p,
+                "Species": name,
+                "Fraction": value
+            })
+
+    data = pd.DataFrame(records)
+
+    colours = alt.Scale(
+        domain=species,
+        range=["#3978c5", "#e49a32", "#bc459e"]
+    )
+
+    normal_zone = alt.Chart(
+        pd.DataFrame({
+            "start": [7.8],
+            "end": [8.3]
+        })
+    ).mark_rect(
+        color="#0d6657",
+        opacity=0.12
+    ).encode(
+        x=alt.X(
+            "start:Q",
+            scale=alt.Scale(domain=[0, 14])
+        ),
+        x2="end:Q"
+    )
+
+    curves = alt.Chart(data).mark_line(
+        strokeWidth=3
+    ).encode(
+        x=alt.X(
+            "pH:Q",
+            title="pH",
+            scale=alt.Scale(domain=[0, 14])
+        ),
+        y=alt.Y(
+            "Fraction:Q",
+            title="Fraction of dissolved inorganic carbon (%)",
+            scale=alt.Scale(domain=[0, 100])
+        ),
+        color=alt.Color(
+            "Species:N",
+            scale=colours,
+            legend=alt.Legend(
+                orient="bottom",
+                title=None
+            )
+        ),
+        tooltip=[
+            alt.Tooltip("pH:Q", format=".2f"),
+            "Species:N",
+            alt.Tooltip("Fraction:Q", format=".2f")
+        ]
+    )
+
+    selected = alt.Chart(
+        pd.DataFrame({"pH": [ph]})
+    ).mark_rule(
+        color="#203036",
+        strokeDash=[5, 4],
+        strokeWidth=2
+    ).encode(x="pH:Q")
+
+    points = alt.Chart(
+        pd.DataFrame({
+            "pH": [ph] * 3,
+            "Species": species,
+            "Fraction": carbonate_fractions(ph)
+        })
+    ).mark_circle(
+        size=90,
+        filled=True
+    ).encode(
+        x="pH:Q",
+        y="Fraction:Q",
+        color=alt.Color(
+            "Species:N",
+            scale=colours,
+            legend=None
+        )
+    )
+
+    chart = (
+        normal_zone + curves + selected + points
+    ).properties(
+        height=360
+    ).configure(
+        background="#f7fbfa"
+    ).configure_view(
+        stroke=None
+    ).configure_axis(
+        labelColor="#203036",
+        titleColor="#203036",
+        gridColor="#d9e5e2"
+    ).configure_legend(
+        labelColor="#203036"
+    )
+
+    st.altair_chart(
+        chart,
+        use_container_width=True,
+        theme=None
+    )
+
+    co2, bicarbonate, carbonate = carbonate_fractions(ph)
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("CO2 + H2CO3", f"{co2:.2f}%")
+    c2.metric("HCO3-", f"{bicarbonate:.2f}%")
+    c3.metric("CO3 2-", f"{carbonate:.2f}%")
+
+    st.caption(
+        "Green shading indicates an illustrative "
+        "seawater pH range of 7.8-8.3. "
+        "The dashed line indicates the selected pH."
+    )
+
+    st.markdown(
+        "**By maintaining an elevated pH while removing dissolved inorganic carbon as CaCO₃, "
+        "the equilibrium pCO₂ falls at constant pH, temperature and salinity, provided "
+        "there is no net additional carbon input. This increases the potential for atmospheric "
+        "CO₂ uptake.** The amount of alkalinity required and actual gas exchange must be measured."
+    )
+    st.caption(
+        "Illustrative seawater equilibrium at approximately "
+        "15 degrees C and salinity 35, using apparent "
+        "pKa values of 5.94 and 9.13. Fractions assume "
+        "fixed dissolved inorganic carbon and exclude "
+        "precipitation and gas exchange. This is not "
+        "a validated reactor simulation."
+    )
+
+
+def render_technical_expander() -> None:
+    """Explain SEACAPT process chemistry and R&D."""
 
     with st.expander("For technical readers - Process chemistry and R&D"):
 
@@ -360,172 +557,6 @@ def render_technical_expander() -> None:
         conditions for controlled calcium carbonate
         crystallisation.
         """)
-
-        st.markdown("#### Interactive carbonate equilibrium")
-
-        pka1 = 5.94
-        pka2 = 9.13
-
-        def carbonate_fractions(ph):
-            a = 10 ** (ph - pka1)
-            b = 10 ** (ph - pka2)
-            total = 1 + a + a * b
-            return (
-                100 / total,
-                100 * a / total,
-                100 * a * b / total
-            )
-
-        ph = st.slider(
-            "Explore the effect of pH",
-            min_value=6.0,
-            max_value=12.0,
-            value=8.1,
-            step=0.1,
-            key="carbonate_equilibrium_ph"
-        )
-
-        ph_values = [i / 20 for i in range(281)]
-
-        species = [
-            "CO2 + H2CO3",
-            "HCO3-",
-            "CO3 2-"
-        ]
-
-        records = []
-
-        for p in ph_values:
-            for name, value in zip(
-                species, carbonate_fractions(p)
-            ):
-                records.append({
-                    "pH": p,
-                    "Species": name,
-                    "Fraction": value
-                })
-
-        data = pd.DataFrame(records)
-
-        colours = alt.Scale(
-            domain=species,
-            range=["#3978c5", "#e49a32", "#bc459e"]
-        )
-
-        normal_zone = alt.Chart(
-            pd.DataFrame({
-                "start": [7.8],
-                "end": [8.3]
-            })
-        ).mark_rect(
-            color="#0d6657",
-            opacity=0.12
-        ).encode(
-            x=alt.X(
-                "start:Q",
-                scale=alt.Scale(domain=[0, 14])
-            ),
-            x2="end:Q"
-        )
-
-        curves = alt.Chart(data).mark_line(
-            strokeWidth=3
-        ).encode(
-            x=alt.X(
-                "pH:Q",
-                title="pH",
-                scale=alt.Scale(domain=[0, 14])
-            ),
-            y=alt.Y(
-                "Fraction:Q",
-                title="Fraction of dissolved inorganic carbon (%)",
-                scale=alt.Scale(domain=[0, 100])
-            ),
-            color=alt.Color(
-                "Species:N",
-                scale=colours,
-                legend=alt.Legend(
-                    orient="bottom",
-                    title=None
-                )
-            ),
-            tooltip=[
-                alt.Tooltip("pH:Q", format=".2f"),
-                "Species:N",
-                alt.Tooltip("Fraction:Q", format=".2f")
-            ]
-        )
-
-        selected = alt.Chart(
-            pd.DataFrame({"pH": [ph]})
-        ).mark_rule(
-            color="#203036",
-            strokeDash=[5, 4],
-            strokeWidth=2
-        ).encode(x="pH:Q")
-
-        points = alt.Chart(
-            pd.DataFrame({
-                "pH": [ph] * 3,
-                "Species": species,
-                "Fraction": carbonate_fractions(ph)
-            })
-        ).mark_circle(
-            size=90,
-            filled=True
-        ).encode(
-            x="pH:Q",
-            y="Fraction:Q",
-            color=alt.Color(
-                "Species:N",
-                scale=colours,
-                legend=None
-            )
-        )
-
-        chart = (
-            normal_zone + curves + selected + points
-        ).properties(
-            height=360
-        ).configure(
-            background="#f7fbfa"
-        ).configure_view(
-            stroke=None
-        ).configure_axis(
-            labelColor="#203036",
-            titleColor="#203036",
-            gridColor="#d9e5e2"
-        ).configure_legend(
-            labelColor="#203036"
-        )
-
-        st.altair_chart(
-            chart,
-            use_container_width=True,
-            theme=None
-        )
-
-        co2, bicarbonate, carbonate = carbonate_fractions(ph)
-
-        c1, c2, c3 = st.columns(3)
-        c1.metric("CO2 + H2CO3", f"{co2:.2f}%")
-        c2.metric("HCO3-", f"{bicarbonate:.2f}%")
-        c3.metric("CO3 2-", f"{carbonate:.2f}%")
-
-        st.caption(
-            "Green shading indicates an illustrative "
-            "seawater pH range of 7.8-8.3. "
-            "The dashed line indicates the selected pH."
-        )
-
-        st.caption(
-            "Illustrative seawater equilibrium at approximately "
-            "15 degrees C and salinity 35, using apparent "
-            "pKa values of 5.94 and 9.13. Fractions assume "
-            "fixed dissolved inorganic carbon and exclude "
-            "precipitation and gas exchange. This is not "
-            "a validated reactor simulation."
-        )
 
         st.markdown("### 2. Controlled alkalinity addition")
 
@@ -875,6 +906,7 @@ def main() -> None:
     apply_styles()
     render_header()
     render_research_programme()
+    render_carbonate_equilibrium()
 
     st.markdown("### The problem")
     st.write(
