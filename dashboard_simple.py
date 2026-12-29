@@ -10,6 +10,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from research_programme import render_research_programme
+
 
 ROOT = Path(__file__).resolve().parent
 LOGO_PATH = ROOT / "assets" / "seacapt_logo.jpg"
@@ -230,8 +232,9 @@ def render_five_steps() -> None:
         ),
         (
             "2. Adjust the water chemistry",
-            "The water chemistry is carefully adjusted in a controlled setting. In plain terms: the "
-            "test asks whether dissolved carbon can be encouraged to become solid mineral material.",
+            "The pH is deliberately raised and actively maintained during crystallisation. "
+            "NaOH is the reference base for the first experiments; biological replacement is "
+            "a separate follow-up research question.",
         ),
         (
             "3. Form mineral particles",
@@ -321,8 +324,9 @@ def render_status_and_support() -> None:
             "larger tests are considered."
         )
         st.write(
-            "The next practical milestone is a small lab validation system. If that produces useful "
-            "data, the following step could be a modest pilot with stronger measurement."
+            "First test crystallisation and subsequent air-CO₂ uptake with NaOH. Then test "
+            "whether a biological route can replace that base. A modest pilot depends on "
+            "reproducible chemistry, balances and environmental assessment."
         )
     with support_col:
         st.markdown("### Why partners and R&D support are needed")
@@ -529,7 +533,8 @@ def render_technical_expander() -> None:
         is metered into the seawater feed upstream of
         the crystallisation reactor.
 
-        Staged pH adjustment allows us to investigate
+        Active pH regulation during crystallisation, with every base addition measured,
+        allows us to investigate
         the transition from bicarbonate towards carbonate
         and the conditions required for mineral formation.
         """)
@@ -758,9 +763,9 @@ def render_technical_expander() -> None:
         st.markdown("### 6. Proposed experimental validation")
 
         st.markdown("""
-        The proposed initial laboratory installation
-        has a seawater throughput of approximately
-        100 litres per hour.
+        Initial small batch comparisons precede the proposed
+        continuous laboratory installation of approximately
+        100 litres per hour, subject to balance closure.
 
         The comparative programme includes:
         """)
@@ -868,6 +873,7 @@ def main() -> None:
     )
     apply_styles()
     render_header()
+    render_research_programme()
 
     st.markdown("### The problem")
     st.write(
